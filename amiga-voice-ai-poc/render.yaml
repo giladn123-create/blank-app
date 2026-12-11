@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: amiga-voice-ai-poc
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./amiga-voice-ai-poc/Dockerfile
+    dockerContext: ./amiga-voice-ai-poc
+    healthCheckPath: /health
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: META_BUSINESS_PHONE_E164
+        sync: false
+      - key: META_SIP_PASSWORD
+        sync: false
+      - key: POC_ALLOWED_TARGET_E164
+        sync: false
+      - key: POC_ADMIN_TOKEN
+        sync: false
+      - key: POC_CALL_ENABLED
+        value: "false"
+      - key: OPENAI_LIVE_MODEL
+        value: gpt-live-1.1
