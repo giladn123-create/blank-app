@@ -1,0 +1,29 @@
+name: AMIGA Voice AI POC CI
+
+on:
+  push:
+    branches:
+      - amiga-voice-ai-poc
+    paths:
+      - "amiga-voice-ai-poc/**"
+      - ".github/workflows/amiga-voice-ai-poc.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: amiga-voice-ai-poc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: amiga-voice-ai-poc/package.json
+      - run: npm install --ignore-scripts
+      - run: npm test
