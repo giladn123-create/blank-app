@@ -9,6 +9,7 @@ Isolated proof of concept for one real WhatsApp Business voice call to the accou
 - The API ignores arbitrary destinations and requires the approved number again as confirm_target.
 - Calls require an admin bearer token and POC_CALL_ENABLED=true.
 - Only one call can be active at a time.
+- A hard connected-call timer hangs up after 90 seconds by default and can only be configured from 15 to 180 seconds.
 - Secrets are accepted only through server environment variables and are never logged.
 - The default deployment configuration keeps calling disabled.
 
@@ -28,7 +29,7 @@ The sideband records ringing, answer, first audio, input transcript, close, usag
 4. A valid Meta payment method is required for production business-initiated calls. Do not add one without the account owner's explicit approval.
 5. An OpenAI API key with access to gpt-live-1.1.
 
-Meta Calling sandbox access is limited to eligible Tech Partners. When available, add the account owner as a verified public test recipient and grant Business Calling permission from the WhatsApp business profile.
+Meta Calling sandbox access is limited to eligible Tech Partners. Public test numbers can be checked in the Meta Get Started flow and calling must be explicitly enabled for them.
 
 ## Run
 

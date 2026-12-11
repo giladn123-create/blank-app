@@ -12,6 +12,7 @@ const config = loadConfig();
 const store = new CallStore();
 const timelines = new Map();
 const handles = new Map();
+const callTimers = new Map();
 
 function send(res, status, body) {
   const json = JSON.stringify(body);
@@ -46,6 +47,30 @@ function currentActiveCall() {
   return store.list().find((record) => ["creating", "ringing", "connected"].includes(record.status));
 }
 
+function clearCallTimer(id) {
+  const timer = callTimers.get(id);
+  if (timer) clearTimeout(timer);
+  callTimers.delete(id);
+}
+
+function armCostCap(id) {
+  if (callTimers.has(id)) return;
+  const timer = setTimeout(async () => {
+    try {
+      const record = store.get(id);
+      if (record?.session_id && record.status === "connected") {
+        await hangup(config, record.session_id);
+        await store.update(id, { status: "hangup_requested_by_cost_cap" });
+      }
+    } catch (error) {
+      console.error("automatic hangup failed", error.message);
+    } finally {
+      callTimers.delete(id);
+    }
+  }, config.maxConnectedSeconds * 1000);
+  callTimers.set(id, timer);
+}
+
 async function startCall(req, res) {
   requireAdmin(req);
   assertCallEnabled(config.callEnabled);
@@ -66,6 +91,7 @@ async function startCall(req, res) {
     target: config.allowedTarget,
     status: "creating",
     created_at: new Date().toISOString(),
+    max_connected_seconds: config.maxConnectedSeconds,
     session_id: null,
     meta_events: [],
     meta_cost_usd: null,
@@ -84,9 +110,18 @@ async function startCall(req, res) {
       const evidence = timeline.snapshot();
       let status = current.status;
       if (event.type === "transport.ringing") status = "ringing";
-      if (event.type === "transport.answered") status = "connected";
-      if (event.type === "transport.failed") status = "failed";
-      if (event.type === "session.closed") status = evidence.verified.successful_poc ? "verified_success" : "closed_unverified";
+      if (event.type === "transport.answered") {
+        status = "connected";
+        armCostCap(id);
+      }
+      if (event.type === "transport.failed") {
+        status = "failed";
+        clearCallTimer(id);
+      }
+      if (event.type === "session.closed") {
+        status = evidence.verified.successful_poc ? "verified_success" : "closed_unverified";
+        clearCallTimer(id);
+      }
       const updated = await store.update(id, { status, evidence });
       if (event.type === "session.closed") {
         await store.update(id, { summary: buildCallSummary(updated) });
@@ -105,9 +140,11 @@ async function startCall(req, res) {
       id,
       session_id: handle.sessionId,
       target: config.allowedTarget,
+      max_connected_seconds: config.maxConnectedSeconds,
       status_url: "/admin/calls/" + id
     });
   } catch (error) {
+    clearCallTimer(id);
     await store.update(id, {
       status: "failed",
       failure: { code: error.code || "UNKNOWN", message: error.message, details: error.details || null }
@@ -144,7 +181,8 @@ const server = http.createServer(async (req, res) => {
         ok: true,
         service: "amiga-voice-ai-poc",
         calling_enabled: config.callEnabled === "true",
-        target_allowlist_size: 1
+        target_allowlist_size: 1,
+        max_connected_seconds: config.maxConnectedSeconds
       });
     }
     if (url.pathname === "/webhooks/meta" && ["GET", "POST"].includes(req.method)) {

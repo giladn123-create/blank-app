@@ -11,6 +11,14 @@ function e164(value, name) {
   return value;
 }
 
+function boundedInteger(value, name, min, max) {
+  const number = Number(value);
+  if (!Number.isInteger(number) || number < min || number > max) {
+    throw new Error(name + " must be an integer between " + min + " and " + max);
+  }
+  return number;
+}
+
 export function loadConfig(env = process.env) {
   const allowedTarget = e164(required(env, "POC_ALLOWED_TARGET_E164"), "POC_ALLOWED_TARGET_E164");
   assertAllowedTarget(allowedTarget);
@@ -22,6 +30,7 @@ export function loadConfig(env = process.env) {
     metaSipPassword: required(env, "META_SIP_PASSWORD"),
     adminToken: required(env, "POC_ADMIN_TOKEN"),
     callEnabled: env.POC_CALL_ENABLED || "false",
+    maxConnectedSeconds: boundedInteger(env.POC_MAX_CONNECTED_SECONDS || "90", "POC_MAX_CONNECTED_SECONDS", 15, 180),
     metaAppSecret: env.META_APP_SECRET || "",
     metaWebhookVerifyToken: env.META_WEBHOOK_VERIFY_TOKEN || "",
     allowedTarget

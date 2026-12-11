@@ -20,5 +20,7 @@ services:
         sync: false
       - key: POC_CALL_ENABLED
         value: "false"
+      - key: POC_MAX_CONNECTED_SECONDS
+        value: "90"
       - key: OPENAI_LIVE_MODEL
         value: gpt-live-1.1
